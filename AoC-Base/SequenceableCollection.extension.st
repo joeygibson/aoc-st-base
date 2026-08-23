@@ -1,14 +1,19 @@
 Extension { #name : 'SequenceableCollection' }
 
 { #category : '*AoC-Base' }
-SequenceableCollection >> cartesianProductOfLength: n [
+SequenceableCollection >> cartesianProductOfLength: length [
 
-	n = 1
-		ifTrue: [ ^ self collect: [ :e | { e } ] ]
-		ifFalse: [
-				^ self flatCollect: [ :e |
-						  (self cartesianProductOfLength: n - 1) collect: [ :tail |
-							  { e } , tail ] ] ]
+	| product tails |
+	length < 0 ifTrue: [
+		^ self error: 'Cartesian product length must not be negative' ].
+	length = 0 ifTrue: [ ^ { #() } ].
+
+	tails := self cartesianProductOfLength: length - 1.
+	product := OrderedCollection new: self size * tails size.
+	self do: [ :element |
+		tails do: [ :tail | product add: { element } , tail ] ].
+
+	^ product asArray
 ]
 
 { #category : '*AoC-Base' }
@@ -22,4 +27,31 @@ SequenceableCollection >> uniquePairs [
 							(self at: i).
 							(self at: j) } ] ].
 	^ pairs
+]
+
+{ #category : '*AoC-Base' }
+SequenceableCollection >> dropWhile: aBlock [
+
+	| result dropping |
+	result := OrderedCollection new.
+	dropping := true.
+	self do: [ :each |
+		(dropping and: [ aBlock value: each ]) ifFalse: [
+			dropping := false.
+			result add: each ] ].
+
+	^ result
+]
+
+{ #category : '*AoC-Base' }
+SequenceableCollection >> takeWhile: aBlock [
+
+	| result |
+	result := OrderedCollection new.
+	self do: [ :each |
+		(aBlock value: each)
+			ifTrue: [ result add: each ]
+			ifFalse: [ ^ result ] ].
+
+	^ result
 ]

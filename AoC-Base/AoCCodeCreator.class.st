@@ -22,16 +22,15 @@ AoCCodeCreator class >> open [
 ]
 
 { #category : 'adding' }
-AoCCodeCreator >> addSetupMethodToClass: testClass forDay: day andYear: year instClassName: theClassName [
+AoCCodeCreator >> addSetupMethodToClass: testClass forDay: day instClassName: theClassName [
 
-	| setUpSource |
-	"Now add the setUp method to the test class"
-	setUpSource := String streamContents: [ :s |
-			               s nextPutAll: 'setUp
+	| setUpSource projectPathSource |
+	projectPathSource := self projectPathForYear fullName storeString.
+	setUpSource := String streamContents: [ :stream |
+		stream nextPutAll: 'setUp
 	super setUp.
 	self day: ''' , day , '''.
-	self path: FileLocator home / ''Projects'' / ''adventofcode' , year
-				               , ''' asString.
+	self path: ' , projectPathSource , ' asFileReference.
 
 	inst := ' , theClassName , ' new.' ].
 
@@ -82,13 +81,11 @@ AoCCodeCreator >> buttonClicked [
 	className := self classNameForDay.
 	testClassName := className , 'Test'.
 
+	self createDirectoryIfNecessary.
 	self createPackagesIfNecessary.
-
 	self createClasses: className.
 
 	buttonPresenter enabled: false.
-
-	self createDirectoryIfNecessary.
 
 	self inform: ('Created {1}, {2}' format: {
 				 className.
@@ -106,7 +103,7 @@ AoCCodeCreator >> classNameForDay [
 
 	| paddedDay |
 	paddedDay := dayPresenter number printPaddedWith: $0 to: 2.
-	^ 'AoCDay' , paddedDay
+	^ 'AoC' , yearPresenter number asString , 'Day' , paddedDay
 ]
 
 { #category : 'execution' }
@@ -132,7 +129,6 @@ AoCCodeCreator >> createClasses: theClassName [
 	self
 		addSetupMethodToClass: testClass
 		forDay: day
-		andYear: year
 		instClassName: theClassName.
 	self addTestMethodToClass: testClass forPart: 1 forFile: #sample.
 	self addTestMethodToClass: testClass forPart: 1 forFile: #real.
@@ -143,16 +139,11 @@ AoCCodeCreator >> createClasses: theClassName [
 { #category : 'execution' }
 AoCCodeCreator >> createDirectoryIfNecessary [
 
-	| dirName dir year day |
-	year := yearPresenter text.
+	| dayDirectory day |
 	day := dayPresenter number printPaddedWith: $0 to: 2.
+	dayDirectory := self projectPathForYear / ('day' , day).
 
-	dirName := FileLocator home / 'Projects' / ('adventofcode' , year)
-	           / ('day', day).
-
-	dir := dirName asFileReference.
-	
-	dir ensureCreateDirectory
+	dayDirectory ensureCreateDirectory
 ]
 
 { #category : 'execution' }
@@ -214,7 +205,8 @@ AoCCodeCreator >> defaultLayout [
 
 { #category : 'initialization' }
 AoCCodeCreator >> initializePresenters [
-	
+
+	| initialDay |
 	pathLabelPresenter := self newLabel.
 	pathPresenter := self newTextInput .
 	yearLabelPresenter := self newLabel.
@@ -224,8 +216,8 @@ AoCCodeCreator >> initializePresenters [
 	buttonPresenter := self newButton.
 	
 	pathLabelPresenter label: 'Path'.
-	
-	pathPresenter text: FileLocator home fullName, '/Projects/' .
+
+	pathPresenter text: (FileLocator home / 'Projects') fullName.
 		
 	yearLabelPresenter label: 'Year'.
 	
@@ -238,15 +230,19 @@ AoCCodeCreator >> initializePresenters [
 		
 	dayLabelPresenter label: 'Day'.
 	
+	initialDay := Date today monthIndex = 12
+		ifTrue: [ Date today dayOfMonth min: 25 ]
+		ifFalse: [ 1 ].
+
 	dayPresenter
 		minimum: 1;
 		maximum: 25;
-		number: Date today dayOfMonth ;
+		number: initialDay;
 		climbRate: 1;
 		digits: 0.
 
-	dayPresenter whenNumberChangedDo: [ :selection |
-		self updateButtonState: selection ].
+	yearPresenter whenNumberChangedDo: [ :ignored | self updateButtonState ].
+	dayPresenter whenNumberChangedDo: [ :ignored | self updateButtonState ].
 
 	buttonPresenter
 		label: 'Do It!';
@@ -266,6 +262,13 @@ AoCCodeCreator >> initializeWindow: aWindowPresenter [
 		centered
 ]
 
+{ #category : 'accessing' }
+AoCCodeCreator >> projectPathForYear [
+
+	^ pathPresenter text asFileReference /
+		('adventofcode' , yearPresenter number asString)
+]
+
 { #category : 'actions' }
 AoCCodeCreator >> packageNameForYear [
 
@@ -279,7 +282,7 @@ AoCCodeCreator >> testPackageNameForYear [
 ]
 
 { #category : 'actions' }
-AoCCodeCreator >> updateButtonState: selection [
-	
+AoCCodeCreator >> updateButtonState [
+
 	buttonPresenter enabled: self classNameAvailable
 ]

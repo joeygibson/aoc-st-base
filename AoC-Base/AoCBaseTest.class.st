@@ -40,44 +40,50 @@ AoCBaseTest >> path: anObject [
 	path := anObject
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'private' }
+AoCBaseTest >> inputFileReference: fileName for: aDay onPath: aPath [
+
+	^ aPath asFileReference / ('day' , aDay asString) / fileName
+]
+
+{ #category : 'utilities' }
 AoCBaseTest >> readInputFile: fileName for: aDay onPath: aPath [
 
-	| fileRef dayName |
-	dayName := 'day' , aDay.
-
-	fileRef := aPath asFileReference / dayName / fileName.
-
-	^ fileRef contents
+	^ (self
+		inputFileReference: fileName
+		for: aDay
+		onPath: aPath) contents
 ]
 
 { #category : 'utilities' }
 AoCBaseTest >> readInputFileAsLines: fileName for: aDay onPath: aPath [
 
-	| fileRef dayName allLines |
-	dayName := 'day' , aDay.
+	| allLines |
+	allLines := (self readInputFile: fileName for: aDay onPath: aPath) lines.
 
-	fileRef := aPath asFileReference / dayName / fileName.
-
-	allLines := fileRef contents lines.
-	
 	[ allLines isNotEmpty and: [ allLines last isEmpty ] ] whileTrue: [
 		allLines := allLines allButLast ].
-	
+
 	^ allLines
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'utilities' }
 AoCBaseTest >> readInputFileAsSections: fileName for: aDay onPath: aPath [
 
-	| fileRef dayName contents res |
-	dayName := 'day' , aDay.
+	^ self sectionsFromContents:
+		(self readInputFile: fileName for: aDay onPath: aPath)
+]
 
-	fileRef := aPath asFileReference / dayName / fileName.
+{ #category : 'utilities' }
+AoCBaseTest >> sectionsFromContents: contents [
 
-	contents := fileRef contents.
+	| normalized |
+	normalized := contents
+		copyReplaceAll: String cr , String lf
+		with: String lf.
+	normalized := normalized
+		copyReplaceAll: String cr
+		with: String lf.
 
-	res := contents splitOn: String lf , String lf.
-	
-	^ res
+	^ normalized splitOn: String lf , String lf
 ]

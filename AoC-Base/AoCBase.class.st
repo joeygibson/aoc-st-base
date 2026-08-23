@@ -1,42 +1,33 @@
 Class {
 	#name : 'AoCBase',
 	#superclass : 'Object',
-	#instVars : [
-		'cache'
-	],
 	#category : 'AoC-Base',
 	#package : 'AoC-Base'
 }
 
-{ #category : 'as yet unclassified' }
+{ #category : 'searching' }
 AoCBase >> find: thing inGrid: grid [
 
-	| height width point |
-	height := grid height.
-	width := grid width.
-	point := nil.
+	grid withIndexesDo: [ :column :row :value |
+		value = thing ifTrue: [ ^ column @ row ] ].
 
-	grid withIndexesDo: [ :c :r :v |
-		v = thing ifTrue: [ point := c @ r ] ].
-
-	^ point
+	^ nil
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'utilities' }
 AoCBase >> memoize: aBlock [
 
-	cache := Dictionary new.
+	| memo |
+	memo := Dictionary new.
 
-	^ [ :arg | cache at: arg ifAbsentPut: [ aBlock value: arg ] ]
+	^ [ :argument |
+		memo at: argument ifAbsentPut: [ aBlock value: argument ] ]
 ]
 
 { #category : 'parsing' }
 AoCBase >> parseToDictGrid: lines withConverter: aBlock [
 
-	| map height width |
-	height := lines size.
-	width := lines first size.
-
+	| map |
 	map := Dictionary new.
 
 	lines doWithIndex: [ :row :r |
@@ -64,7 +55,11 @@ AoCBase >> parseToGrid: lines withConverter: aBlock [
 
 	| map height width |
 	height := lines size.
+	height = 0 ifTrue: [ self error: 'Grid input must not be empty' ].
+
 	width := lines first size.
+	(lines allSatisfy: [ :line | line size = width ]) ifFalse: [
+		self error: 'Grid rows must all have the same width' ].
 
 	map := CTNewArray2D width: width height: height.
 

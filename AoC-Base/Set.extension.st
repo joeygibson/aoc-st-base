@@ -2,7 +2,8 @@ Extension { #name : 'Set' }
 
 { #category : '*AoC-Base' }
 Set >> canonicalKey [
-	"Returns a canonical representation of the set for use as a dictionary key."
+	"Return a stable dictionary key without requiring the elements to be sortable.
+	The copy also prevents later additions to the receiver from changing the key."
 
-	^ self asSortedCollection asArray
+	^ self copy
 ]

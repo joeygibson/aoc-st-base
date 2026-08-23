@@ -2,14 +2,13 @@ Extension { #name : 'Point' }
 
 { #category : '*AoC-Base' }
 Point >> euclideanDistanceTo: anotherPoint [
-	"Return the integer Euclidean distance between two points (head and tail)"
+	"Return the Euclidean distance between the receiver and anotherPoint."
 
-	| dx dy squaredDist dist |
+	| dx dy |
 	dx := self x - anotherPoint x.
 	dy := self y - anotherPoint y.
-	squaredDist := dx squared + dy squared.
-	dist := squaredDist sqrt.
-	^ dist asInteger
+
+	^ (dx squared + dy squared) sqrt
 ]
 
 { #category : '*AoC-Base' }
@@ -30,6 +29,9 @@ Point >> pointsOnLineTo: other [
 	"Return an OrderedCollection of all integer points between self and other, inclusive, using a Bresenham-like algorithm."
 
 	| points x0 y0 x1 y1 dx dy sx sy err e2 |
+	({ self x. self y. other x. other y } allSatisfy: #isInteger)
+		ifFalse: [ self error: 'Line endpoints must have integer coordinates' ].
+
 	points := OrderedCollection new.
 	x0 := self x.
 	y0 := self y.

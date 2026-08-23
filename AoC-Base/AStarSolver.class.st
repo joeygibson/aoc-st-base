@@ -1,5 +1,6 @@
 "
-AStarSolver - Generic A* shorted path solver.
+AStarSolver finds a shortest path through a rectangular grid.
+Neighbor generation, walkability, step cost, and the heuristic are configurable.
 "
 Class {
 	#name : 'AStarSolver',
@@ -8,19 +9,23 @@ Class {
 		'map',
 		'startPoint',
 		'endPoint',
-		'current'
+		'walkableBlock',
+		'neighborsBlock',
+		'stepCostBlock',
+		'heuristicBlock'
 	],
 	#category : 'AoC-Base',
 	#package : 'AoC-Base'
 }
 
-{ #category : 'as yet unclassified' }
+{ #category : 'instance creation' }
 AStarSolver class >> withMap: aMap startPoint: start endPoint: end [
 
 	^ self new
-		  map: aMap;
-		  startPoint: start;
-		  endPoint: end
+		map: aMap;
+		startPoint: start;
+		endPoint: end;
+		yourself
 ]
 
 { #category : 'accessing' }
@@ -37,75 +42,78 @@ AStarSolver >> endPoint: anObject [
 
 { #category : 'executing' }
 AStarSolver >> findShortestPath [
-	| openSet closedSet cameFrom gScore fScore neighbors |
-	
+
+	| openSet closedSet cameFrom gScore fScore neighbors current
+	  tentativeGScore stepCost |
+	self validateEndpoints.
+
 	openSet := OrderedCollection with: startPoint.
 	closedSet := Set new.
 	cameFrom := Dictionary new.
 	gScore := Dictionary new.
 	fScore := Dictionary new.
-	
-	"Initialize scores"
+
 	gScore at: startPoint put: 0.
-	fScore at: startPoint put: (startPoint manhattanDistanceTo: endPoint).
-	
+	fScore at: startPoint put: (self heuristicFrom: startPoint to: endPoint).
+
 	[ openSet isNotEmpty ] whileTrue: [
-		"Find node in openSet with lowest fScore"
-		current := openSet detectMin: [ :node | 
-			fScore at: node ifAbsent: [ Float infinity ] 
-		].
-		
-		"Check if we reached the goal"
+		current := openSet detectMin: [ :node |
+			fScore at: node ifAbsent: [ Float infinity ] ].
+
 		current = endPoint ifTrue: [
-			"Reconstruct and return the path"
-			^ self reconstructPath: cameFrom from: current
-		].
-		
-		"Move current from open to closed set"
+			^ self reconstructPath: cameFrom from: current ].
+
 		openSet remove: current.
 		closedSet add: current.
-		
-		"Examine each neighbor"
+
 		neighbors := self neighborsOf: current.
 		neighbors do: [ :neighbor |
-			"Skip if already evaluated"
-			(closedSet includes: neighbor) ifFalse: [
-				| tentativeGScore |
-				tentativeGScore := (gScore at: current) + 1.
-				
-				"Add to open set if not already there"
+			stepCost := stepCostBlock value: current value: neighbor.
+			stepCost < 0 ifTrue: [
+				self error: 'A* step costs must not be negative' ].
+			tentativeGScore := (gScore at: current) + stepCost.
+
+			tentativeGScore <
+				(gScore at: neighbor ifAbsent: [ Float infinity ]) ifTrue: [
+				cameFrom at: neighbor put: current.
+				gScore at: neighbor put: tentativeGScore.
+				fScore
+					at: neighbor
+					put: tentativeGScore +
+						(self heuristicFrom: neighbor to: endPoint).
+				closedSet remove: neighbor ifAbsent: [ ].
 				(openSet includes: neighbor) ifFalse: [
-					openSet add: neighbor
-				].
-				
-				"Check if this path is better"
-				tentativeGScore < (gScore at: neighbor ifAbsent: [ Float infinity ]) ifTrue: [
-					"This path is the best so far, record it"
-					cameFrom at: neighbor put: current.
-					gScore at: neighbor put: tentativeGScore.
-					fScore at: neighbor put: tentativeGScore + (neighbor manhattanDistanceTo: endPoint)
-				]
-			]
-		]
-	].
-	
-	"No path found"
+					openSet add: neighbor ] ] ] ].
+
 	^ OrderedCollection new
+]
+
+{ #category : 'private' }
+AStarSolver >> heuristicFrom: aPoint to: anotherPoint [
+
+	^ heuristicBlock value: aPoint value: anotherPoint
+]
+
+{ #category : 'initialization' }
+AStarSolver >> initialize [
+
+	super initialize.
+	walkableBlock := [ :value :point |
+		value ~= '#' and: [ value ~= $# ] ].
+	neighborsBlock := [ :point | point fourNeighbors ].
+	stepCostBlock := [ :from :to | 1 ].
+	heuristicBlock := [ :from :to | from manhattanDistanceTo: to ]
 ]
 
 { #category : 'testing' }
 AStarSolver >> isWalkable: aPoint [
 
-	| x y |
-	x := aPoint x.
-	y := aPoint y.
+	(aPoint isWithinWidth: map width height: map height) ifFalse: [
+		^ false ].
 
-	"Check bounds"
-	(x < 1 or: [ x > (map width) ]) ifTrue: [ ^ false ].
-	(y < 1 or: [ y > map height ]) ifTrue: [ ^ false ].
-
-	"Check if it's a wall"
-	^ (map atColumn: x atRow: y) ~= '#'
+	^ walkableBlock
+		value: (map atColumn: aPoint x atRow: aPoint y)
+		value: aPoint
 ]
 
 { #category : 'accessing' }
@@ -123,20 +131,26 @@ AStarSolver >> map: anObject [
 { #category : 'executing' }
 AStarSolver >> neighborsOf: aPoint [
 
-	^ aPoint fourNeighbors select: [ :neighbor |
-		  self isWalkable: neighbor ]
+	^ (neighborsBlock value: aPoint) select: [ :neighbor |
+		self isWalkable: neighbor ]
+]
+
+{ #category : 'configuring' }
+AStarSolver >> neighborsBlock: aBlock [
+
+	neighborsBlock := aBlock
 ]
 
 { #category : 'executing' }
 AStarSolver >> reconstructPath: cameFrom from: current [
 
-	| path cur |
+	| path cursor |
 	path := OrderedCollection new.
-	cur := current.
+	cursor := current.
 
-	[ cur isNotNil ] whileTrue: [
-			path addFirst: cur.
-			cur := cameFrom at: cur ifAbsent: [ nil ] ].
+	[ cursor isNotNil ] whileTrue: [
+		path addFirst: cursor.
+		cursor := cameFrom at: cursor ifAbsent: [ nil ] ].
 
 	^ path
 ]
@@ -151,4 +165,34 @@ AStarSolver >> startPoint [
 AStarSolver >> startPoint: anObject [
 
 	startPoint := anObject
+]
+
+{ #category : 'configuring' }
+AStarSolver >> stepCostBlock: aBlock [
+
+	stepCostBlock := aBlock
+]
+
+{ #category : 'private' }
+AStarSolver >> validateEndpoints [
+
+	map ifNil: [ self error: 'A* requires a map' ].
+	startPoint ifNil: [ self error: 'A* requires a start point' ].
+	endPoint ifNil: [ self error: 'A* requires an end point' ].
+	(self isWalkable: startPoint) ifFalse: [
+		self error: 'The start point is not walkable' ].
+	(self isWalkable: endPoint) ifFalse: [
+		self error: 'The end point is not walkable' ]
+]
+
+{ #category : 'configuring' }
+AStarSolver >> walkableBlock: aBlock [
+
+	walkableBlock := aBlock
+]
+
+{ #category : 'configuring' }
+AStarSolver >> heuristicBlock: aBlock [
+
+	heuristicBlock := aBlock
 ]

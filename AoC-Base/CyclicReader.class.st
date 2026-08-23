@@ -1,5 +1,5 @@
 "
-A class that wraps a string so you can read from it forever.
+A class that wraps a non-empty sequenceable collection so you can read from it forever.
 "
 Class {
 	#name : 'CyclicReader',
@@ -13,15 +13,19 @@ Class {
 }
 
 { #category : 'instance creation' }
-CyclicReader class >> on: aString [
+CyclicReader class >> on: aCollection [
 
-	^ self new initializeOn: aString
+	^ self new initializeOn: aCollection
 ]
 
 { #category : 'initialization' }
-CyclicReader >> initializeOn: aString [
+CyclicReader >> initializeOn: aCollection [
 
-	collection := aString.
+	super initialize.
+	aCollection isEmpty ifTrue: [
+		self error: 'A cyclic reader requires a non-empty collection' ].
+
+	collection := aCollection.
 	index := 1.
 
 	^ self
