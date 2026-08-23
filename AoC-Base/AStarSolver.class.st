@@ -43,47 +43,42 @@ AStarSolver >> endPoint: anObject [
 { #category : 'executing' }
 AStarSolver >> findShortestPath [
 
-	| openSet closedSet cameFrom gScore fScore neighbors current
+	| queue cameFrom gScore fScore neighbors current entry
 	  tentativeGScore stepCost |
 	self validateEndpoints.
 
-	openSet := OrderedCollection with: startPoint.
-	closedSet := Set new.
+	queue := AoCPriorityQueue new.
 	cameFrom := Dictionary new.
 	gScore := Dictionary new.
 	fScore := Dictionary new.
 
 	gScore at: startPoint put: 0.
 	fScore at: startPoint put: (self heuristicFrom: startPoint to: endPoint).
+	queue add: startPoint priority: (fScore at: startPoint).
 
-	[ openSet isNotEmpty ] whileTrue: [
-		current := openSet detectMin: [ :node |
-			fScore at: node ifAbsent: [ Float infinity ] ].
+	[ queue isNotEmpty ] whileTrue: [
+		entry := queue removeMinEntry.
+		current := entry value.
+		entry key <= (fScore at: current) ifTrue: [
+			current = endPoint ifTrue: [
+				^ self reconstructPath: cameFrom from: current ].
 
-		current = endPoint ifTrue: [
-			^ self reconstructPath: cameFrom from: current ].
+			neighbors := self neighborsOf: current.
+			neighbors do: [ :neighbor |
+				stepCost := stepCostBlock value: current value: neighbor.
+				stepCost < 0 ifTrue: [
+					self error: 'A* step costs must not be negative' ].
+				tentativeGScore := (gScore at: current) + stepCost.
 
-		openSet remove: current.
-		closedSet add: current.
-
-		neighbors := self neighborsOf: current.
-		neighbors do: [ :neighbor |
-			stepCost := stepCostBlock value: current value: neighbor.
-			stepCost < 0 ifTrue: [
-				self error: 'A* step costs must not be negative' ].
-			tentativeGScore := (gScore at: current) + stepCost.
-
-			tentativeGScore <
-				(gScore at: neighbor ifAbsent: [ Float infinity ]) ifTrue: [
-				cameFrom at: neighbor put: current.
-				gScore at: neighbor put: tentativeGScore.
-				fScore
-					at: neighbor
-					put: tentativeGScore +
-						(self heuristicFrom: neighbor to: endPoint).
-				closedSet remove: neighbor ifAbsent: [ ].
-				(openSet includes: neighbor) ifFalse: [
-					openSet add: neighbor ] ] ] ].
+				tentativeGScore <
+					(gScore at: neighbor ifAbsent: [ Float infinity ]) ifTrue: [
+					cameFrom at: neighbor put: current.
+					gScore at: neighbor put: tentativeGScore.
+					fScore
+						at: neighbor
+						put: tentativeGScore +
+							(self heuristicFrom: neighbor to: endPoint).
+					queue add: neighbor priority: (fScore at: neighbor) ] ] ] ].
 
 	^ OrderedCollection new
 ]

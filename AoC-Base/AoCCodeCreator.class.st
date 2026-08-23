@@ -48,28 +48,24 @@ AoCCodeCreator >> addTestMethodToClass: testClass forPart: part forFile: whichFi
 		            ifTrue: [ 'input0.txt' ]
 		            ifFalse: [ 'input1.txt' ].
 
-	testSource := String streamContents: [ :s |
-			              s nextPutAll:
-				              'testPart' , part asString , 'With' , name , '
-| lines res duration |
+	testSource := String streamContents: [ :stream |
+		stream nextPutAll:
+			'testPart' , part asString , 'With' , name , '
+| runResult |
 
-	lines := self
-		readInputFileAsLines: ''' , fileName , '''
-		for: self day
-		onPath: self path.
-		
-	duration := [ res := inst part' , part asString
-				              , ': lines ] timeToRun.
+	runResult := self
+		runPart: ' , part asString , '
+		file: ''' , fileName , '''.
 
 	Transcript
 		show: ''part' , part asString , 'With' , name , ': '';
-		show: duration asMilliSeconds printString;
+		show: runResult milliseconds printString;
 		show: '' ms; '';
 		show: ''Answer: '';
-		show: res;
+		show: runResult answer printString;
 		cr.
 
-	self assert: res equals: 0.
+	self assert: runResult answer equals: 0.
 ' ].
 	testClass compile: testSource classified: 'executing'
 ]

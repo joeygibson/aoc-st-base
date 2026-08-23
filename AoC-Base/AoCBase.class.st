@@ -25,6 +25,26 @@ AoCBase >> memoize: aBlock [
 ]
 
 { #category : 'parsing' }
+AoCBase >> parseToAoCGrid: lines withConverter: aBlock [
+
+	^ AoCGrid fromLines: lines converter: aBlock
+]
+
+{ #category : 'parsing' }
+AoCBase >> parseToAoCGridAsIntegers: lines [
+
+	^ self
+		parseToAoCGrid: lines
+		withConverter: [ :value | value asString asInteger ]
+]
+
+{ #category : 'parsing' }
+AoCBase >> parseToAoCGridAsStrings: lines [
+
+	^ self parseToAoCGrid: lines withConverter: #asString
+]
+
+{ #category : 'parsing' }
 AoCBase >> parseToDictGrid: lines withConverter: aBlock [
 
 	| map |

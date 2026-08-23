@@ -22,6 +22,14 @@ AoCBaseTest >> day: anObject [
 	day := anObject
 ]
 
+{ #category : 'asserting' }
+AoCBaseTest >> assertPart: part file: fileName expected: expectedAnswer [
+
+	| result |
+	result := self runPart: part file: fileName.
+	self assert: result answer equals: expectedAnswer
+]
+
 { #category : 'utilities' }
 AoCBaseTest >> increaseTimeout: secs [
 
@@ -44,6 +52,13 @@ AoCBaseTest >> path: anObject [
 AoCBaseTest >> inputFileReference: fileName for: aDay onPath: aPath [
 
 	^ aPath asFileReference / ('day' , aDay asString) / fileName
+]
+
+{ #category : 'utilities' }
+AoCBaseTest >> inputForFile: fileName [
+
+	^ AoCInput fromFile:
+		(self inputFileReference: fileName for: self day onPath: self path)
 ]
 
 { #category : 'utilities' }
@@ -74,16 +89,17 @@ AoCBaseTest >> readInputFileAsSections: fileName for: aDay onPath: aPath [
 		(self readInputFile: fileName for: aDay onPath: aPath)
 ]
 
+{ #category : 'running' }
+AoCBaseTest >> runPart: part file: fileName [
+
+	^ AoCRunner
+		run: inst
+		part: part
+		input: (self inputForFile: fileName) lines
+]
+
 { #category : 'utilities' }
 AoCBaseTest >> sectionsFromContents: contents [
 
-	| normalized |
-	normalized := contents
-		copyReplaceAll: String cr , String lf
-		with: String lf.
-	normalized := normalized
-		copyReplaceAll: String cr
-		with: String lf.
-
-	^ normalized splitOn: String lf , String lf
+	^ (AoCInput fromString: contents) sections
 ]
