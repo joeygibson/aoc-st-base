@@ -697,13 +697,17 @@ Paths include both the start and destination.
 
 ### `AStarSolver`
 
-`AStarSolver` works with a rectangular map that responds to `width`, `height`, and `atColumn:atRow:`. `CTNewArray2D` is the standard choice.
+`AStarSolver` works with a rectangular map that responds to `width`, `height`, and `at:` with a Point. Both `AoCGrid` and `CTNewArray2D` implement that protocol.
+
+For new code, pass an `AoCGrid` directly:
 
 ```smalltalk
-map := AoCBase new parseToGridAsStrings: #(
-  '....'
-  '.##.'
-  '....').
+map := AoCGrid
+  fromLines: #(
+    '....'
+    '.##.'
+    '....')
+  converter: #asString.
 
 solver := AStarSolver
   withMap: map
@@ -731,6 +735,16 @@ solver
   neighborsBlock: [ :point | point eightNeighbors ];
   stepCostBlock: [ :from :to | map atColumn: to x atRow: to y ];
   heuristicBlock: [ :from :to | 0 ].  "Dijkstra-like behavior"
+```
+
+Legacy `CTNewArray2D` maps continue to work:
+
+```smalltalk
+legacyMap := AoCBase new parseToGridAsStrings: lines.
+solver := AStarSolver
+  withMap: legacyMap
+  startPoint: start
+  endPoint: destination.
 ```
 
 Step costs must not be negative. The heuristic should not overestimate the remaining cost if optimality is required.
@@ -1318,7 +1332,7 @@ There are currently 40 tests.
 - BFS assumes unit edge cost.
 - Dijkstra and A* reject negative costs.
 - A* optimality depends on an admissible heuristic.
-- `AStarSolver` currently expects a `CTNewArray2D`-style map API; use `AoCBase>>parseToGrid...` or `AoCGrid>>asCTArray2D`.
+- `AStarSolver` accepts both `AoCGrid` and `CTNewArray2D`; custom maps need `width`, `height`, and `at:` with a Point.
 - Cycle detection is only correct when the key captures every state component that affects future transitions.
 - Interval sets represent inclusive discrete ranges.
 - Combinatoric operations can allocate enormous result sets; use block APIs where available.

@@ -31,6 +31,21 @@ AoCBaseUtilitiesTest >> testAStarFindsPath [
 ]
 
 { #category : 'tests - path finding' }
+AoCBaseUtilitiesTest >> testAStarAcceptsAoCGrid [
+
+	| grid path |
+	grid := AoCGrid fromLines: #('...' '.#.' '...') converter: #asString.
+	path := (AStarSolver
+		withMap: grid
+		startPoint: 1 @ 1
+		endPoint: 3 @ 3) findShortestPath.
+
+	self assert: path first equals: 1 @ 1.
+	self assert: path last equals: 3 @ 3.
+	self assert: path size equals: 5
+]
+
+{ #category : 'tests - path finding' }
 AoCBaseUtilitiesTest >> testAStarRejectsBlockedEndpoints [
 
 	| grid solver |

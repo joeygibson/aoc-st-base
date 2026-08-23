@@ -107,7 +107,7 @@ AStarSolver >> isWalkable: aPoint [
 		^ false ].
 
 	^ walkableBlock
-		value: (map atColumn: aPoint x atRow: aPoint y)
+		value: (map at: aPoint)
 		value: aPoint
 ]
 
