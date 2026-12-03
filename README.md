@@ -118,7 +118,7 @@ Generated tests call `part1:` and `part2:` on the solver and use `AoCRunner` for
 
 ### 2. Implement the solver
 
-A conventional solver accepts input lines:
+The creator adds `part1: lines` and `part2: lines` stubs, each returning `0`, in the `solving` protocol. Replace these bodies with your solutions, for example:
 
 ```smalltalk
 AoC2025Day03 >> part1: lines
@@ -1114,6 +1114,7 @@ For each day it creates:
 - a year package and year test package if needed;
 - a year-qualified solver class, avoiding cross-year global-name collisions;
 - a matching `AoCBaseTest` subclass;
+- `part1: lines` and `part2: lines` solver stubs;
 - sample and real-data tests for parts 1 and 2;
 - the day input directory.
 
@@ -1126,7 +1127,15 @@ testPart2WithSample
 testPart2WithRealData
 ```
 
-The creator does not generate `part1:` or `part2:` implementations. Add those methods to the solver class.
+Both solver stubs are in the `solving` protocol and have minimal bodies:
+
+```smalltalk
+part1: lines
+
+  ^ 0
+```
+
+`part2: lines` has the same body. Replace `^ 0` with your solution for each part.
 
 The path field is the parent of yearly directories. For example, entering `/Users/you/Projects` and choosing 2025 produces `/Users/you/Projects/adventofcode2025`.
 
@@ -1308,6 +1317,7 @@ AoCAdvancedCollectionsTest suite run.
 AoCAlgorithmsMathTest suite run.
 AoCInputWorkflowTest suite run.
 AoCBaseHarnessTest suite run.
+AoCCodeCreatorTest suite run.
 ```
 
 Run every test class in the package:
@@ -1321,7 +1331,7 @@ classes do: [ :each | suite addTest: each suite ].
 suite run.
 ```
 
-There are currently 40 tests.
+There are currently 42 tests.
 
 ## Important conventions and limitations
 

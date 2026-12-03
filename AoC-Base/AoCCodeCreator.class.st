@@ -22,6 +22,16 @@ AoCCodeCreator class >> open [
 ]
 
 { #category : 'adding' }
+AoCCodeCreator >> addPartMethodToClass: solverClass forPart: part [
+
+	solverClass
+		compile: 'part' , part asString , ': lines
+
+	^ 0'
+		classified: 'solving'
+]
+
+{ #category : 'adding' }
 AoCCodeCreator >> addSetupMethodToClass: testClass forDay: day instClassName: theClassName [
 
 	| setUpSource projectPathSource |
@@ -105,18 +115,21 @@ AoCCodeCreator >> classNameForDay [
 { #category : 'execution' }
 AoCCodeCreator >> createClasses: theClassName [
 
-	| packageName testPackageName testClassName year day testClass builder |
+	| packageName testPackageName testClassName year day solverClass testClass builder |
 	year := yearPresenter text.
 	day := dayPresenter number printPaddedWith: $0 to: 2.
 	testClassName := theClassName , 'Test'.
 	packageName := 'AoC' , yearPresenter number asString.
 	testPackageName := packageName , '-Tests'.
 
-	((AoCBase << theClassName asSymbol)
+	solverClass := ((AoCBase << theClassName asSymbol)
 		 package: packageName;
 		 comment: ('Day{1} of Advent of Code {2}.' format: {
 						  day.
 						  year })) install.
+
+	self addPartMethodToClass: solverClass forPart: 1.
+	self addPartMethodToClass: solverClass forPart: 2.
 
 	builder := AoCBaseTest << testClassName asSymbol package:
 		           testPackageName.
